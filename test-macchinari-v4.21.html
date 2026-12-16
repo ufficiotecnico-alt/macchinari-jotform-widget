@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script src="https://js.jotform.com/JotFormCustomWidget.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macchinari V4.21 – Altezza dinamica</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;min-width:0}
+body{margin:0;padding:4px 4px 18px;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#222;overflow-x:hidden}
+h1{margin:0 0 10px;text-align:center;font-size:23px;font-weight:700;line-height:1.12}
+button{font-family:inherit;cursor:pointer;max-width:100%}
+#addMachine{display:block;width:100%;padding:13px 12px;border:2px solid #888;border-radius:12px;background:#fff;font-size:20px;font-weight:700;line-height:1.15}
+#addMachine:disabled{opacity:.45;cursor:not-allowed}
+#machines{margin-top:12px;width:100%}
+.machine{position:relative;width:100%;margin-bottom:14px;padding:13px 12px;border:2px solid #d0d0d0;border-radius:13px;background:#fff;overflow:visible}
+.machine-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-bottom:9px;width:100%}
+.machine-title{font-size:20px;font-weight:700;line-height:1.1;min-width:0;flex:1 1 180px}
+.remove-machine{flex:0 1 auto;width:auto;padding:7px 10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+select,.spare-search,.qty{width:100%;min-height:43px;padding:7px 10px;border:1px solid #999;border-radius:8px;background:#fff;font-size:15px}
+.machine-select{margin-bottom:9px;font-size:14px;line-height:1.25;white-space:normal}
+.machine-select option{font-size:14px;white-space:normal}
+.report-field{display:block;width:100%;margin:7px 0 3px;font-size:13px;font-weight:700}
+.report-input{display:block;width:100%;min-height:42px;padding:8px;border:1px solid #999;border-radius:8px;font:15px Arial,Helvetica,sans-serif}
+.report-notes{min-height:54px;resize:vertical}
+
+.maintenance-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 7px;
+}
+
+.maintenance-actions button {
+  padding: 8px 5px;
+  border: 1px solid #778899;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.maintenance-actions button:disabled {
+  opacity: .45;
+}
+
+.maintenance-actions .maintenance-plan-row {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  width: 100%;
+}
+
+.maintenance-actions .maintenance-plan-row button {
+  flex: 1;
+  min-width: 0;
+  width: 50%;
+}
+
+.maintenance-actions .maintenance-complete {
+  width: 100%;
+  background: #eef6ee;
+  border-color: #4f8055;
+  color: #234b28;
+  display: none;
+}
+
+.maintenance-top-row {
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+}
+
+.maintenance-save {
+  margin-top: 0;
+}
+
+.section-title{margin:6px 0 7px;font-size:17px;font-weight:700}
+.spare-list{margin-top:6px;width:100%}
+.spare-row{position:relative;width:100%;margin-top:8px;padding:10px;border:1px solid #ccc;border-radius:10px;background:#fafafa;overflow:visible}
+.spare-grid{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:7px;align-items:center;width:100%}
+.spare-search{grid-column:1/-1;font-size:15px}
+.spare-unit{min-height:42px;font-size:14px}
+.qty{min-height:42px;font-size:15px}
+.remove-spare{width:auto;min-height:42px;padding:7px 9px;border:1px solid #aaa;border-radius:8px;background:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.spare-results{display:none;position:relative;z-index:10;margin-top:4px;border:1px solid #aaa;border-radius:7px;background:#fff;max-height:180px;overflow:auto}
+.spare-option{padding:9px 10px;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
+.spare-option:last-child{border-bottom:0}
+.spare-option:hover{background:#f1f1f1}
+.add-spare{width:100%;margin-top:8px;padding:9px 11px;border:1px solid #888;border-radius:8px;background:#fff;font-size:15px;font-weight:700}
+.status{margin-top:9px;padding:7px 9px;border:1px dashed #aaa;border-radius:7px;font-size:13px;text-align:center;color:#555;word-break:break-word}
+#bridgeStatus{display:none}
+#emptyStatus{margin-top:12px;padding:11px;border-radius:9px;background:#f5f5f5;text-align:center;color:#666;font-size:15px;display:none}
+.note{margin-top:8px;font-size:12px;color:#666}
+
+/* Tablet: use all available width while keeping controls on one line where possible. */
+@media (min-width:651px){
+  body{padding-left:3px;padding-right:3px}
+  .machine{padding-left:13px;padding-right:13px}
+}
+
+/* Narrow tablet / large phone */
+@media (max-width:650px){
+  body{padding:2px 3px 16px}
+  h1{font-size:21px;margin-bottom:8px}
+  #addMachine{font-size:19px;padding:12px 10px}
+  #machines{margin-top:10px}
+  .machine{padding:12px 10px;margin-bottom:13px}
+  .machine-title{font-size:19px}
+  .remove-machine{font-size:13px;padding:6px 9px}
+  select,.spare-search,.qty{min-height:42px;font-size:15px}
+  .section-title{font-size:16px}
+  .spare-grid{grid-template-columns:minmax(0,1fr) 90px auto;gap:6px}
+  .spare-unit{font-size:13px}
+  .qty{font-size:14px}
+  .remove-spare{font-size:13px;padding:6px 8px}
+}
+
+/* Phones: stack only the controls that need the extra room. */
+@media (max-width:430px){
+  .machine-head{align-items:flex-start}
+  .machine-title{flex-basis:150px}
+  .remove-machine{margin-left:auto}
+  .spare-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .spare-search{grid-column:1/-1}
+  .spare-unit{grid-column:1/2}
+  .qty{grid-column:2/3}
+  .remove-spare{grid-column:1/-1;width:100%}
+}
+
+/* V4.7: il contenuto occupa tutta la larghezza dell'iframe disponibile. */
+body{width:100%;max-width:none;margin:0;padding-left:0;padding-right:0}
+.machine,.spare-row{max-width:none}
+
+@media (min-width:700px){
+  .machine{padding-left:14px;padding-right:14px}
+  .spare-row{padding:11px}
+  .spare-grid{grid-template-columns:minmax(0,1fr) 120px 120px;gap:8px}
+}
+
+@media (max-width:699px){
+  .spare-grid{grid-template-columns:minmax(0,1fr) 105px;gap:7px}
+  .spare-search{grid-column:1/-1}
+  .spare-unit{grid-column:1/2}
+  .qty{grid-column:2/3}
+  .remove-spare{grid-column:1/-1;width:100%}
+}
+
+@media (max-width:430px){
+  .machine-head{gap:6px}
+  .machine-title{flex:1 1 140px}
+  .remove-machine{width:auto;max-width:100%;font-size:13px}
+  .spare-row{padding:9px}
+  .spare-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+/* V4.9 — altezza naturale del widget con elenco a scorrimento.
+   Titolo e pulsanti seguono il contenuto; l'area dei macchinari e dei ricambi non supera 400px. */
+html,body{height:auto;min-height:0}
+body{height:auto;max-height:none;overflow-x:hidden;overflow-y:visible;display:block;padding-bottom:18px}
+#contentArea{max-height:400px;overflow-y:auto;overflow-x:hidden;margin-top:10px;padding:0 2px 14px 0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-gutter:stable}
+#machines{margin-top:0}
+#emptyStatus{margin-top:0;margin-bottom:10px}
+.machine{overflow:visible}
+@media (max-width:650px){
+  #contentArea{max-height:400px;margin-top:8px;padding-right:2px;padding-bottom:12px}
+}
+@media (max-width:430px){
+  #contentArea{margin-top:7px}
+}
+
+/* Manutenzione programmata: sezione richiudibile per ridurre l'ingombro */
+.maintenance-toggle{
+  display:block;width:100%;margin:8px 0 0;padding:9px 11px;
+  border:1px solid #9aaaba;border-radius:8px;background:#f5f8fb;
+  color:#243746;font-size:14px;font-weight:700;text-align:left;
+}
+.maintenance-toggle::before{content:"＋";display:inline-block;width:22px;font-size:16px}
+.maintenance-toggle[aria-expanded="true"]::before{content:"−"}
+.maintenance-panel[hidden]{display:none!important}
+
+/* Manutenzione programmata */
+.maintenance-box{margin:2px 0 13px;padding:11px;border:1px solid #b9c8d8;border-radius:10px;background:#f5f8fb}
+.maintenance-heading{font-size:16px;font-weight:700;margin-bottom:8px}
+.maintenance-field{display:block;width:100%;margin:6px 0 3px;font-size:13px;font-weight:600}
+.maintenance-box input,.maintenance-box textarea,.maintenance-box select{width:100%;min-height:41px;padding:8px;border:1px solid #999;border-radius:7px;background:#fff;font:15px Arial,Helvetica,sans-serif}
+.maintenance-box textarea{min-height:58px;resize:vertical}
+.maintenance-save{width:100%;margin-top:0;padding:10px;border:1px solid #667788;border-radius:8px;background:#fff;font-size:15px;font-weight:700}
+.maintenance-status{margin-top:8px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.maintenance-existing{padding:8px;margin:6px 0;border-radius:7px;background:#e8f0e8;font-size:13px;line-height:1.45}
+.maintenance-date-info{margin:5px 0 9px;font-size:12px;color:#555;line-height:1.4}
+
+/* V4.18 — attività selezionabili per ciascun macchinario */
+.activities-box{margin:9px 0 11px;padding:10px;border:1px solid #c8d5df;border-radius:9px;background:#f7fafc}
+.activities-heading{font-size:14px;font-weight:700;margin-bottom:8px}
+.activity-option{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:14px;line-height:1.35;cursor:pointer}
+.activity-option input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#1677b8}
+
+
+.maintenance-top-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.maintenance-top-field{min-width:0}
+.maintenance-top-field .maintenance-field{margin-top:4px}
+.maintenance-next-date{font-weight:600;background:#fff}
+@media(max-width:430px){.maintenance-top-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}.maintenance-top-field .maintenance-field{font-size:12px}.maintenance-next-date,.maintenance-periodicity{font-size:14px!important;padding-left:6px!important;padding-right:4px!important}}
+
+
+/* V4.21: dimensionamento naturale delle schede */
+#contentArea{max-height:none;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}
+</style>
+</head>
+<body>
+<h1>MACCHINARI E RICAMBI UTILIZZATI</h1>
+<button id="addMachine" type="button" disabled>+ Aggiungi macchinario al rapporto</button>
+<button id="registerMachineToggle" type="button" disabled style="display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #888;border-radius:10px;background:#f5f5f5;font-size:16px;font-weight:700">+ Registra nuovo macchinario per questo cliente</button>
+<form id="registerMachineForm" style="display:none;margin-top:8px;padding:12px;border:1px solid #aaa;border-radius:10px;background:#f8f8f8">
+<div style="font-size:16px;font-weight:700;margin-bottom:8px">Nuovo macchinario</div>
+<label style="display:block;font-size:13px;margin:7px 0 3px">Marca *</label><input name="Marca" required maxlength="100" style="width:100%;min-height:40px;padding:8px;border:1px solid #999;border-radius:7px;font-size:16px">
+<label style="display:block;font-size:13px;margin:7px 0 3px">Descrizione *</label><input name="Descrizione" required maxlength="200" style="width:100%;min-height:40px;padding:8px;border:1px solid #999;border-radius:7px;font-size:16px">
+<label style="display:block;font-size:13px;margin:7px 0 3px">Modello</label><input name="Modello" maxlength="100" style="width:100%;min-height:40px;padding:8px;border:1px solid #999;border-radius:7px;font-size:16px">
+<label style="display:block;font-size:13px;margin:7px 0 3px">Matricola *</label><input name="Matricola" required maxlength="100" style="width:100%;min-height:40px;padding:8px;border:1px solid #999;border-radius:7px;font-size:16px">
+<label style="display:block;font-size:13px;margin:7px 0 3px">Note</label><textarea name="Note" rows="2" maxlength="500" style="width:100%;padding:8px;border:1px solid #999;border-radius:7px;font-size:16px"></textarea>
+<div id="registerMachineStatus" role="status" style="margin-top:8px;font-size:13px"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button type="submit" id="saveNewMachine" style="flex:1;padding:10px;border:1px solid #777;border-radius:8px;background:#fff;font-weight:700">Salva macchinario</button><button type="button" id="cancelNewMachine" style="padding:10px;border:1px solid #aaa;border-radius:8px;background:#fff">Annulla</button></div>
+</form>
+<div id="bridgeStatus" class="status">ID Cliente ponte: lettura in corso…</div>
+<div id="contentArea">
+  <div id="emptyStatus">Nessun macchinario disponibile per questo cliente.</div>
+  <div id="machines"></div>
+</div>
+
+<script>
+(function(){
+ const API_URL='https://script.google.com/macros/s/AKfycbyxdCMuqQ-jH7WrS1fvGLTEYeZ3VgZIqaUQc4Bqtm-te-smG18989Zv9WrnRwllq9V8/exec';
+ const UNITS=['pezzi','cm','litri','Kg'];
+
+ let counter=0,availableMachines=[], bridgeId='', interventionDate='';
+
+ const $=id=>document.getElementById(id);
+
+ function showStatus(v){
+   $('bridgeStatus').textContent='ID Cliente ponte: '+(v||'(nessun valore)');
+ }
+
+ function extract(v){
+   if(v===null||v===undefined)return '';
+   if(typeof v==='string'||typeof v==='number')return String(v).trim();
+   if(Array.isArray(v)){
+     for(const item of v){const r=extract(item);if(r)return r}
+     return '';
+   }
+   if(typeof v==='object'){
+     for(const k of ['value','answer','answerValue']){
+       if(v[k]!==undefined&&v[k]!==null){const r=extract(v[k]);if(r)return r}
+     }
+     for(const k of ['scriviUna26','input_26','26','data_intervento_ponte','ID Data intervento ponte','input_28','28']){
+       if(v[k]!==undefined){const r=extract(v[k]);if(r)return r}
+     }
+     if(v.name==='scriviUna26'&&v.val!==undefined)return extract(v.val);
+   }
+   return '';
+ }
+
+ function extractDate(v){
+   const raw=extract(v);
+   if(!raw)return '';
+   const s=String(raw).trim();
+   let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+   if(m)return validIsoDate(+m[1],+m[2],+m[3]);
+   m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+   if(m){
+     const a=+m[1], b=+m[2], y=+m[3];
+     // Il campo ponte è configurato in DD/MM/YYYY. Se il primo numero supera 12, il formato è certamente italiano.
+     if(a>12)return validIsoDate(y,b,a);
+     // Se il secondo numero supera 12, la stringa è MM/DD/YYYY: la convertiamo in ISO.
+     if(b>12)return validIsoDate(y,a,b);
+     // Date ambigue come 05/06/2026 seguono il formato richiesto DD/MM/YYYY.
+     return validIsoDate(y,b,a);
+   }
+   return '';
+ }
+ function validIsoDate(y,m,d){
+   const dt=new Date(y,m-1,d,12,0,0);
+   if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return '';
+   return String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ }
+ function addMonthsIso(iso,months){
+   if(!iso)return '';
+   const [y,m,d]=iso.split('-').map(Number);
+   const first=new Date(y,m-1+months,1,12,0,0);
+   const last=new Date(first.getFullYear(),first.getMonth()+1,0,12,0,0).getDate();
+   const day=Math.min(d,last);
+   return String(first.getFullYear()).padStart(4,'0')+'-'+String(first.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ }
+ function formatIsoIt(iso){
+   if(!iso)return 'Data intervento non letta';
+   const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y;
+ }
+ function processInterventionDate(value){
+   const next=extractDate(value);
+   interventionDate=next;
+   document.querySelectorAll('.maintenance-box').forEach(box=>updateMaintenanceDate(box));
+ }
+ function readInterventionDate(){
+   if(typeof JFCustomWidget.getFieldsValueByName!=='function')return;
+   JFCustomWidget.getFieldsValueByName(['data_intervento_ponte'],function(data){
+     let value=extractDate(data);
+     if(!value && data && typeof data==='object'){
+       value=extractDate(data.data_intervento_ponte || data.input_28 || data['28'] || data['ID Data intervento ponte']);
+     }
+     processInterventionDate(value);
+   });
+ }
+
+ async function renderForClient(id){
+   bridgeId=id||'';
+   availableMachines=[];
+   $('machines').innerHTML='';
+   counter=0;
+   $('addMachine').disabled=true;
+   $('registerMachineToggle').disabled=!id;
+   $('registerMachineForm').style.display='none';
+   $('registerMachineStatus').textContent='';
+   $('emptyStatus').textContent=id?'Caricamento macchinari…':'Seleziona prima un cliente.';
+   $('emptyStatus').style.display='block';
+   if(!id)return;
+   try{
+     const response=await fetch(API_URL+'?action=macchinari&clientId='+encodeURIComponent(id));
+     if(!response.ok)throw new Error('HTTP '+response.status);
+     const data=await response.json();
+     if(!data||data.ok!==true||!Array.isArray(data.results))throw new Error((data&&data.error)||'Risposta non valida');
+     availableMachines=data.results.map(m=>{
+       const id=String(m.ID_Macchinario||'').trim();
+       const brand=String(m.Marca||'').trim();
+       const desc=String(m.Descrizione||'').trim();
+       const model=String(m.Modello||'').trim();
+       const serial=String(m.Matricola||'').trim();
+       return {id,label:[brand,desc,model,serial].filter(Boolean).join(' — '),raw:m};
+     }).filter(m=>m.id);
+     $('emptyStatus').textContent=availableMachines.length?'':'Nessun macchinario disponibile per questo cliente.';
+     $('emptyStatus').style.display=availableMachines.length?'none':'block';
+     $('addMachine').disabled=!availableMachines.length;
+   }catch(err){
+     $('emptyStatus').textContent='Errore nel caricamento dei macchinari: '+String(err.message||err);
+     $('emptyStatus').style.display='block';
+   }
+ }
+
+ function createSpareRow(container, getMachineBrand){
+   const row=document.createElement('div');
+   row.className='spare-row';
+
+   const grid=document.createElement('div');
+   grid.className='spare-grid';
+
+   const search=document.createElement('input');
+   search.className='spare-search';
+   search.type='text';
+   search.placeholder='Cerca ricambio per codice o descrizione…';
+   search.autocomplete='off';
+
+   const unit=document.createElement('select');
+   unit.className='spare-unit';
+   UNITS.forEach(u=>{
+     const o=document.createElement('option');
+     o.value=u;o.textContent=u;unit.appendChild(o);
+   });
+
+   const qty=document.createElement('input');
+   qty.className='qty';
+   qty.type='number';
+   qty.min='0';
+   qty.step='any';
+   qty.value='1';
+   qty.placeholder='Qtà';
+
+   const remove=document.createElement('button');
+   remove.type='button';
+   remove.className='remove-spare';
+   remove.textContent='Rimuovi';
+
+   const results=document.createElement('div');
+   results.className='spare-results';
+
+   let selectedPart=null;
+
+   let searchTimer=null, requestSerial=0;
+   async function showResults(){
+     const q=search.value.trim(), serial=++requestSerial;
+     results.innerHTML='';
+     if(!q){results.style.display='none';return;}
+     const loading=document.createElement('div');
+     loading.className='spare-option'; loading.textContent='Ricerca in corso…';
+     results.appendChild(loading); results.style.display='block';
+     try{
+       const brand = typeof getMachineBrand === 'function' ? String(getMachineBrand() || '').trim() : '';
+      const response=await fetch(API_URL+'?action=ricambi&q='+encodeURIComponent(q)+'&marca='+encodeURIComponent(brand));
+       if(!response.ok)throw new Error('HTTP '+response.status);
+       const data=await response.json();
+       if(serial!==requestSerial)return;
+       if(!data||data.ok!==true||!Array.isArray(data.results))throw new Error((data&&data.error)||'Risposta non valida');
+       results.innerHTML='';
+       const matches=data.results.slice(0,20).map(r=>({
+         id:String(r.ID_Ricambio||'').trim(),code:String(r.Codice||'').trim(),
+         name:String(r.Descrizione||'').trim(),brand:String(r.Marca||'').trim()
+       }));
+       matches.forEach(r=>{
+         const opt=document.createElement('div'); opt.className='spare-option';
+         opt.textContent=r.code+' — '+r.name+(r.brand?' ('+r.brand+')':'');
+         opt.addEventListener('click',()=>{
+           selectedPart=r; row._selectedPart=r;
+           search.value=r.code+' — '+r.name;
+           results.style.display='none';
+         });
+         results.appendChild(opt);
+       });
+       if(!matches.length){
+         const empty=document.createElement('div'); empty.className='spare-option';
+         empty.textContent='Nessun ricambio trovato. Puoi inserire una descrizione manuale.';
+         results.appendChild(empty);
+       }
+     }catch(err){
+       if(serial!==requestSerial)return;
+       results.innerHTML='';
+       const error=document.createElement('div'); error.className='spare-option';
+       error.textContent='Errore nella ricerca: '+String(err.message||err);
+       results.appendChild(error);
+     }
+     results.style.display='block';
+   }
+
+   search.addEventListener('focus',()=>{if(search.value.trim())showResults();});
+   search.addEventListener('input',()=>{
+     selectedPart=null;
+     showResults();
+   });
+   document.addEventListener('click',e=>{
+     if(!row.contains(e.target))results.style.display='none';
+   });
+
+   remove.addEventListener('click',()=>row.remove());
+
+   grid.append(search,unit,qty,remove);
+   row.append(grid,results);
+   container.appendChild(row);
+ }
+
+ function italianDate(value){
+   if(!value)return '—';
+   const s=String(value).trim();
+   const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+   if(iso)return iso[3]+'-'+iso[2]+'-'+iso[1];
+   const it=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+   return it ? it[1].padStart(2,'0')+'-'+it[2].padStart(2,'0')+'-'+it[3] : s;
+ }
+
+ async function postApi(payload){
+   const body=new URLSearchParams(); Object.entries(payload).forEach(([k,v])=>body.append(k,String(v??'')));
+   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const result=await response.json(); if(!result||result.ok!==true)throw new Error((result&&result.error)||'Operazione non confermata dal server.'); return result;
+ }
+ function updateMaintenanceCompletionButton(box){
+   const button=box.querySelector('.maintenance-complete');
+   if(!button)return;
+   const machineBlock=box.closest('.machine');
+   const activity=machineBlock&&machineBlock.querySelector('.machine-activity[value="MANUTENZIONE_PROGRAMMATA"]');
+   const canComplete=!!(box._scheduled&&activity&&activity.checked&&interventionDate&&box._completedForDate!==interventionDate);
+   button.style.display=canComplete?'inline-block':'none';
+   button.disabled=!canComplete;
+ }
+ async function loadMachineMaintenance(machineId, box){
+    const status=box.querySelector('.maintenance-status');
+    const existing=box.querySelector('.maintenance-existing');
+    const save=box.querySelector('.maintenance-save');
+    const cancel=box.querySelector('.maintenance-cancel');
+    existing.style.display='none'; existing.textContent='';
+    box._scheduled=null; cancel.disabled=true; save.disabled=false;
+    status.textContent='Verifica manutenzione in corso…';
+    if(!machineId){status.textContent='Seleziona un macchinario per verificare la manutenzione.';updateMaintenanceCompletionButton(box);return;}
+    try{
+      const response=await fetch(API_URL+'?action=verificamanutenzione&ID_Macchinario='+encodeURIComponent(machineId));
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json(); if(!data||data.ok!==true)throw new Error((data&&data.error)||'Risposta non valida');
+      const rows=Array.isArray(data.registrazioni)?data.registrazioni:[];
+      const scheduled=rows.filter(r=>String(r.Stato||'').toUpperCase()==='PROGRAMMATA');
+      if(scheduled.length){
+        const r=scheduled[0]; box._scheduled=r;
+        if(box._setMaintenanceExpanded)box._setMaintenanceExpanded(true);
+        const strong=document.createElement('strong'); strong.textContent='Manutenzione già programmata';
+        const details=document.createElement('div'); details.textContent='Periodicità: '+(r.Periodicita||'—')+' · Prossima manutenzione: '+italianDate(r.Data_Scadenza)+' · Stato: '+(r.Stato||'—');
+        existing.replaceChildren(strong,details); existing.style.display='block';
+        box.querySelector('.maintenance-periodicity').value=r.Periodicita||'';
+        box.querySelector('.maintenance-notes').value=r.Note||'';
+        const dateInput=box.querySelector('.maintenance-next-date');
+        const savedDate=toIsoDate(r.Data_Scadenza);
+        dateInput.value=savedDate; dateInput.dataset.iso=savedDate;
+        dateInput.readOnly=false;
+        save.disabled=true; cancel.disabled=false;
+        status.textContent='Manutenzione già programmata. Per cambiare la data, annulla la manutenzione e crea una nuova programmazione.';
+        updateMaintenanceCompletionButton(box);
+      }else{
+        status.textContent=rows.length?'Non risultano manutenzioni attualmente programmate.':'Nessuna manutenzione registrata per questo macchinario.';
+        updateMaintenanceCompletionButton(box);
+      }
+    }catch(err){status.textContent='Verifica non riuscita: '+String(err.message||err);updateMaintenanceCompletionButton(box);}
+  }
+ function toIsoDate(value){
+   const s=String(value||'').trim();
+   let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+   if(m)return m[1]+'-'+m[2]+'-'+m[3];
+   m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+   if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+   return '';
+ }
+ function updateMaintenanceDate(box){
+   const periodicity=box.querySelector('.maintenance-periodicity');
+   const output=box.querySelector('.maintenance-next-date');
+   if(box._scheduled){return;}
+   const months={'3 mesi':3,'6 mesi':6,'1 anno':12}[periodicity.value]||0;
+   if(!interventionDate){output.value='';output.dataset.iso='';return;}
+   if(!months){output.value='';output.dataset.iso='';return;}
+   const next=addMonthsIso(interventionDate,months);
+   output.value=next; output.dataset.iso=next;
+ }
+
+ function createMaintenanceBox(machineSelect){
+   const box=document.createElement('section'); box.className='maintenance-box';
+
+   const toggle=document.createElement('button');
+   toggle.type='button';
+   toggle.className='maintenance-toggle';
+   toggle.textContent='Manutenzione programmata';
+   toggle.setAttribute('aria-expanded','false');
+
+   const panel=document.createElement('div');
+   panel.className='maintenance-panel';
+   panel.hidden=true;
+
+   function setMaintenanceExpanded(expanded){
+     panel.hidden=!expanded;
+     toggle.setAttribute('aria-expanded',expanded?'true':'false');
+     toggle.textContent=expanded?'Nascondi manutenzione programmata':'Manutenzione programmata';
+   }
+   toggle.addEventListener('click',()=>setMaintenanceExpanded(panel.hidden));
+   box._setMaintenanceExpanded=setMaintenanceExpanded;
+
+   const heading=document.createElement('div'); heading.className='maintenance-heading'; heading.textContent='MANUTENZIONE PROGRAMMATA';
+   const existing=document.createElement('div'); existing.className='maintenance-existing'; existing.style.display='none';
+   const row=document.createElement('div'); row.className='maintenance-top-row';
+   const periodicityWrap=document.createElement('div'); periodicityWrap.className='maintenance-top-field';
+   const periodicityLabel=document.createElement('label'); periodicityLabel.className='maintenance-field'; periodicityLabel.textContent='Periodicità';
+   const periodicity=document.createElement('select'); periodicity.className='maintenance-periodicity';
+   [['','-- Seleziona --'],['3 mesi','3 mesi'],['6 mesi','6 mesi'],['1 anno','1 anno']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;periodicity.appendChild(o)});
+   periodicityWrap.append(periodicityLabel,periodicity);
+   const dateWrap=document.createElement('div'); dateWrap.className='maintenance-top-field';
+   const dateLabel=document.createElement('label'); dateLabel.className='maintenance-field'; dateLabel.textContent='Prossima manutenzione';
+   const date=document.createElement('input'); date.type='date'; date.className='maintenance-next-date'; date.readOnly=false; date.placeholder='Seleziona periodicità'; date.setAttribute('aria-label','Data prevista della prossima manutenzione'); date.addEventListener('change',()=>{date.dataset.iso=date.value;});
+   dateWrap.append(dateLabel,date); row.append(periodicityWrap,dateWrap);
+   const notesLabel=document.createElement('label'); notesLabel.className='maintenance-field'; notesLabel.textContent='Note manutenzione';
+   const notes=document.createElement('textarea'); notes.className='maintenance-notes'; notes.maxLength=1000; notes.placeholder='Note relative alla manutenzione (facoltative)';
+   
+   const actions=document.createElement('div');
+   actions.className='maintenance-actions';
+
+   const planRow=document.createElement('div');
+   planRow.className='maintenance-plan-row';
+
+   const save=document.createElement('button');
+   save.type='button';
+   save.className='maintenance-save';
+   save.textContent='Programma';
+
+   const cancel=document.createElement('button');
+   cancel.type='button';
+   cancel.className='maintenance-cancel';
+   cancel.textContent='Annulla manutenzione';
+   cancel.disabled=true;
+
+   planRow.append(save,cancel);
+
+   const complete=document.createElement('button');
+   complete.type='button';
+   complete.className='maintenance-complete';
+   complete.textContent='Conferma manutenzione eseguita';
+   complete.style.display='none';
+
+   actions.append(planRow,complete);
+
+   const status=document.createElement('div'); status.className='maintenance-status'; status.setAttribute('role','status'); status.textContent='Seleziona un macchinario per verificare la manutenzione.';
+   periodicity.addEventListener('change',()=>updateMaintenanceDate(box));
+   async function savePlan(action){
+     const machineId=machineSelect.value;
+     if(!machineId){status.textContent='Seleziona prima un macchinario.';return;}
+     if(!periodicity.value){status.textContent='Seleziona la periodicità.';periodicity.focus();return;}
+     if(!interventionDate){status.textContent='Data intervento non disponibile. Verifica il campo ID Data intervento ponte.';return;}
+     if(action!=='aggiornamanutenzione') updateMaintenanceDate(box);
+     date.dataset.iso=date.value||date.dataset.iso||'';
+     if(!date.dataset.iso){status.textContent='Seleziona la data della prossima manutenzione.';date.focus();return;}
+     const r=box._scheduled;
+     if(action==='aggiornamanutenzione'&&(!r||!r.ID_Manutenzione)){status.textContent='ID della manutenzione da modificare non disponibile.';return;}
+     save.disabled=true;cancel.disabled=true;status.textContent='Salvataggio in corso…';
+     try{
+       const result=await postApi({action,ID_Manutenzione:action==='aggiornamanutenzione'?r.ID_Manutenzione:'',ID_Macchinario:machineId,Periodicita_Manutenzione:periodicity.value,Data_Pianificazione:interventionDate,Data_Scadenza:date.dataset.iso,Note_Manutenzione:notes.value.trim()});
+       status.textContent=(action==='aggiornamanutenzione'?'Manutenzione aggiornata.':'Manutenzione programmata salvata.')+' Prossima data: '+formatIsoIt(date.dataset.iso)+'.';
+       await loadMachineMaintenance(machineId,box);
+     }catch(err){status.textContent='Operazione non riuscita: '+String(err.message||err);save.disabled=!!box._scheduled;cancel.disabled=!box._scheduled;}
+   }
+   save.addEventListener('click',()=>savePlan('salvaconfigurazionemanutenzione'));
+   cancel.addEventListener('click',async()=>{
+     const r=box._scheduled; if(!r||!r.ID_Manutenzione){status.textContent='Nessuna manutenzione selezionata da annullare.';return;}
+     if(!confirm('Annullare la manutenzione programmata? La registrazione resterà nello storico con stato ANNULLATA.'))return;
+     cancel.disabled=true;save.disabled=true;status.textContent='Annullamento in corso…';
+     try{await postApi({action:'annullamanutenzione',ID_Manutenzione:r.ID_Manutenzione});status.textContent='Programmazione annullata. La registrazione è stata conservata nello storico.';periodicity.value='';notes.value='';date.value='';date.dataset.iso='';await loadMachineMaintenance(machineSelect.value,box);}
+     catch(err){status.textContent='Annullamento non riuscito: '+String(err.message||err);cancel.disabled=false;save.disabled=!!box._scheduled;}
+   });
+   complete.addEventListener('click',async()=>{
+     const machineId=machineSelect.value;
+     const r=box._scheduled;
+     const machineBlock=box.closest('.machine');
+     const activity=machineBlock&&machineBlock.querySelector('.machine-activity[value="MANUTENZIONE_PROGRAMMATA"]');
+     if(!machineId||!r||!r.ID_Manutenzione){status.textContent='Non è disponibile una manutenzione programmata da completare.';return;}
+     if(!activity||!activity.checked){status.textContent='Seleziona prima l’attività “Manutenzione programmata” per questo macchinario.';return;}
+     if(!interventionDate){status.textContent='Data effettiva non disponibile. Verifica il campo data intervento.';return;}
+     if(box._completedForDate===interventionDate){status.textContent='La manutenzione risulta già confermata per questa data.';return;}
+     if(!confirm('Confermi che la manutenzione programmata del macchinario selezionato è stata effettivamente eseguita in data '+formatIsoIt(interventionDate)+'? Questa operazione aggiornerà lo storico e creerà la prossima scadenza.'))return;
+     complete.disabled=true;save.disabled=true;cancel.disabled=true;status.textContent='Registrazione dell’esecuzione in corso…';
+     try{
+       const result=await postApi({action:'confermaesecuzionemanutenzione',ID_Manutenzione:r.ID_Manutenzione,ID_Macchinario:machineId,Data_Esecuzione:interventionDate});
+       box._completedForDate=interventionDate;
+       status.textContent='Manutenzione completata. Prossima scadenza: '+formatIsoIt(result.Data_Scadenza_Successiva)+'.';
+       await loadMachineMaintenance(machineId,box);
+     }catch(err){status.textContent='Conferma non riuscita: '+String(err.message||err);complete.disabled=false;save.disabled=!!box._scheduled;cancel.disabled=!box._scheduled;updateMaintenanceCompletionButton(box);}
+   });
+   machineSelect.addEventListener('change',()=>{box._completedForDate=null;loadMachineMaintenance(machineSelect.value,box);});
+   panel.append(heading,existing,row,notesLabel,notes,actions,status);
+   box.append(toggle,panel);
+   updateMaintenanceDate(box); return box;
+ }
+
+ function addMachine(){
+   counter++;
+   const b=document.createElement('div');
+   b.className='machine';
+
+   const head=document.createElement('div');
+   head.className='machine-head';
+
+   const t=document.createElement('div');
+   t.className='machine-title';
+   t.textContent='Macchinario '+counter;
+
+   const removeMachine=document.createElement('button');
+   removeMachine.type='button';
+   removeMachine.className='remove-machine';
+   removeMachine.textContent='Rimuovi macchinario';
+
+   head.append(t,removeMachine);
+
+   const s=document.createElement('select');
+   s.className='machine-select';
+   s.innerHTML='<option value="">-- Seleziona un macchinario --</option>';
+   availableMachines.forEach(m=>{
+     const o=document.createElement('option');
+     o.value=m.id;o.textContent=m.label;s.appendChild(o);
+   });
+
+   // Attività eseguite: selezione multipla riferita a questo macchinario.
+   const activitiesBox=document.createElement('section'); activitiesBox.className='activities-box';
+   const activitiesHeading=document.createElement('div'); activitiesHeading.className='activities-heading'; activitiesHeading.textContent='ATTIVITÀ ESEGUITE SU QUESTO MACCHINARIO';
+   [['ASSISTENZA_ORDINARIA','Assistenza ordinaria'],['NUOVA_INSTALLAZIONE','Nuova installazione'],['MANUTENZIONE_PROGRAMMATA','Manutenzione programmata']].forEach(([value,labelText])=>{
+     const label=document.createElement('label'); label.className='activity-option';
+     const input=document.createElement('input'); input.type='checkbox'; input.value=value; input.className='machine-activity';
+     const text=document.createElement('span'); text.textContent=labelText;
+     label.append(input,text); activitiesBox.appendChild(label);
+   });
+   activitiesBox.prepend(activitiesHeading);
+
+   const problemLabel=document.createElement('label'); problemLabel.className='report-field'; problemLabel.textContent='Problema segnalato';
+   const problem=document.createElement('textarea'); problem.className='report-input report-problem'; problem.rows=2; problem.maxLength=1500; problem.placeholder='Descrizione del problema segnalato dal cliente';
+   const reportNotesLabel=document.createElement('label'); reportNotesLabel.className='report-field'; reportNotesLabel.textContent='Note';
+   const reportNotes=document.createElement('textarea'); reportNotes.className='report-input report-notes'; reportNotes.rows=2; reportNotes.maxLength=1500; reportNotes.placeholder='Note del tecnico relative all’intervento';
+   const maintenanceBox=createMaintenanceBox(s);
+
+   const title=document.createElement('div');
+   title.className='section-title';
+   title.textContent='RICAMBI UTILIZZATI';
+
+   const spareList=document.createElement('div');
+   spareList.className='spare-list';
+
+   const addSpare=document.createElement('button');
+   addSpare.type='button';
+   addSpare.className='add-spare';
+   addSpare.textContent='+ Aggiungi ricambio';
+   addSpare.addEventListener('click',()=>createSpareRow(spareList,()=>{
+     const selected=availableMachines.find(m=>m.id===s.value);
+     return selected ? String(selected.raw.Marca||'').trim() : '';
+   }));
+
+   removeMachine.addEventListener('click',()=>b.remove());
+
+   b.append(head,s,activitiesBox,problemLabel,problem,reportNotesLabel,reportNotes,maintenanceBox,title,spareList,addSpare);
+   $('machines').appendChild(b);
+   b.querySelectorAll('.machine-activity').forEach(input=>input.addEventListener('change',()=>updateMaintenanceCompletionButton(maintenanceBox)));
+   if(s.value)loadMachineMaintenance(s.value,maintenanceBox);
+ }
+
+ function process(data){
+   const id=extract(data);
+   showStatus(id);
+   if(id!==bridgeId)renderForClient(id);
+ }
+
+ function readByName(){
+   if(typeof JFCustomWidget.getFieldsValueByName!=='function')return;
+   JFCustomWidget.getFieldsValueByName(['scriviUna26'],function(data){process(data)});
+   readInterventionDate();
+ }
+
+
+
+ $('registerMachineToggle').addEventListener('click',function(){
+   if(!bridgeId){$('registerMachineStatus').textContent='Seleziona prima un cliente.';return;}
+   const form=$('registerMachineForm');
+   form.style.display=form.style.display==='none'?'block':'none';
+ });
+ $('cancelNewMachine').addEventListener('click',function(){
+   $('registerMachineForm').reset();
+   $('registerMachineStatus').textContent='';
+   $('registerMachineForm').style.display='none';
+ });
+ $('registerMachineForm').addEventListener('submit',async function(event){
+   event.preventDefault();
+   if(!bridgeId){$('registerMachineStatus').textContent='Errore: seleziona prima un cliente.';return;}
+   const form=$('registerMachineForm'), save=$('saveNewMachine'), fields=new FormData(form);
+   const payload={action:'aggiungimacchinario',ID_Cliente:bridgeId,
+     Marca:String(fields.get('Marca')||'').trim(),
+     Descrizione:String(fields.get('Descrizione')||'').trim(),
+     Modello:String(fields.get('Modello')||'').trim(),
+     Matricola:String(fields.get('Matricola')||'').trim(),
+     Note:String(fields.get('Note')||'').trim()};
+   if(!payload.Marca||!payload.Descrizione||!payload.Matricola){
+     $('registerMachineStatus').textContent='Compila Marca, Descrizione e Matricola.';return;
+   }
+   save.disabled=true;
+   $('registerMachineStatus').textContent='Salvataggio in corso…';
+   try{
+     const body=new URLSearchParams();
+     Object.entries(payload).forEach(([key,value])=>body.append(key,value));
+     const response=await fetch(API_URL,{method:'POST',
+       headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
+     if(!response.ok)throw new Error('HTTP '+response.status);
+     const result=await response.json();
+     if(!result||result.ok!==true)throw new Error((result&&result.error)||'Il server non ha confermato il salvataggio.');
+     form.reset();form.style.display='none';
+     await renderForClient(bridgeId);
+     $('emptyStatus').textContent='Macchinario salvato e associato al cliente.';
+     $('emptyStatus').style.display='block';
+   }catch(err){
+     $('registerMachineStatus').textContent='Salvataggio non riuscito: '+String(err.message||err);
+   }finally{save.disabled=false;}
+ });
+ $('addMachine').addEventListener('click',addMachine);
+
+ function collectWidgetData(){
+   const machines=[];
+   document.querySelectorAll('#machines .machine').forEach(block=>{
+     const sel=block.querySelector('.machine-select');
+     const machine=availableMachines.find(m=>m.id===sel.value);
+     if(!machine||!sel.value)return;
+     const parts=[];
+     block.querySelectorAll('.spare-row').forEach(row=>{
+       const input=row.querySelector('.spare-search'), unit=row.querySelector('.spare-unit'), qty=row.querySelector('.qty');
+       if(!input||!input.value.trim())return;
+       const part=row._selectedPart||null;
+       parts.push({ID_Ricambio:part?part.id:'',Marca:part?part.brand:'',Codice:part?part.code:'',Descrizione:part?part.name:input.value.trim(),UnitaMisura:unit?unit.value:'pezzi',Quantita:qty?qty.value:'1',Origine:part?'ANAGRAFICA':'INSERIMENTO_MANUALE'});
+     });
+     const blockProblem=block.querySelector('.report-problem'); const blockNotes=block.querySelector('.report-notes');
+     const activities=Array.from(block.querySelectorAll('.machine-activity:checked')).map(input=>input.value);
+     machines.push({ID_Macchinario:machine.id,Marca:machine.raw.Marca||'',Descrizione:machine.raw.Descrizione||'',Modello:machine.raw.Modello||'',Matricola:String(machine.raw.Matricola||'').trim(),Attivita:activities,ProblemaSegnalato:blockProblem?blockProblem.value.trim():'',NoteIntervento:blockNotes?blockNotes.value.trim():'',Ricambi:parts});
+   });
+   return {ID_Cliente:bridgeId,Macchinari:machines};
+ }
+ JFCustomWidget.subscribe('submit',function(){JFCustomWidget.sendSubmit({valid:true,value:JSON.stringify(collectWidgetData())});});
+
+
+ let resizePending=false,lastHeight=0;
+ function scheduleFrameResize(){
+   if(resizePending)return;
+   resizePending=true;
+   requestAnimationFrame(()=>{
+     resizePending=false;
+     const height=Math.ceil(document.body.getBoundingClientRect().height)+24;
+     if(height===lastHeight||height<=0)return;
+     if(typeof JFCustomWidget.requestFrameResize==='function'){
+       JFCustomWidget.requestFrameResize({height:height});
+       lastHeight=height;
+     }
+   });
+ }
+ JFCustomWidget.subscribe('ready',function(){
+   if(typeof ResizeObserver==='function'){
+     const observer=new ResizeObserver(scheduleFrameResize);
+     observer.observe(document.body);
+   }
+   const mutationObserver=new MutationObserver(scheduleFrameResize);
+   mutationObserver.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+   window.addEventListener('resize',scheduleFrameResize);
+   document.addEventListener('input',scheduleFrameResize);
+   document.addEventListener('change',scheduleFrameResize);
+   scheduleFrameResize();
+   readByName();
+   if(typeof JFCustomWidget.listenFromField==='function'){
+     JFCustomWidget.listenFromField('input_28','change',function(value){processInterventionDate(value)});
+     JFCustomWidget.listenFromField('input_28','keyup',function(value){processInterventionDate(value)});
+     JFCustomWidget.listenFromField('input_26','change',function(value){process(value)});
+     JFCustomWidget.listenFromField('input_26','keyup',function(value){process(value)});
+   }
+ });
+})();
+</script>
+</body>
+</html>
